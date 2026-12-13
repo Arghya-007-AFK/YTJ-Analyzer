@@ -424,6 +424,85 @@
   }
   .error-box.visible { display: block; }
 
+  /* Detected columns (Zoom data card) */
+  .detected {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  /* Registration card: one chip per uploaded file */
+  .file-list {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .file-list:empty { display: none; }
+  .file-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(67,233,123,0.06);
+    border: 1px solid rgba(67,233,123,0.22);
+    border-radius: 8px;
+    padding: 5px 5px 5px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent3);
+  }
+  .file-chip-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-chip-meta {
+    color: var(--text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .file-chip-x {
+    flex: none;
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .file-chip-x:hover {
+    color: var(--accent2);
+    border-color: rgba(255,101,132,0.35);
+    background: rgba(255,101,132,0.1);
+  }
+
+  /* What the match was run against (results) */
+  .match-info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    word-break: break-word;
+  }
+  .match-info b { color: var(--text); font-weight: 500; }
+  .match-info .sub { padding-left: 14px; color: var(--text-dim); }
+
   @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 </style>
@@ -434,7 +513,7 @@
   <div class="header">
     <div class="badge">Be10x Internal Tool</div>
     <h1>YTJ Analyzer</h1>
-    <p class="subtitle">Upload Zoom data + Registration CSV → Download "Yet to Join" report instantly</p>
+    <p class="subtitle">Upload Zoom data + Registration CSV(s) → Download "Yet to Join" report instantly</p>
   </div>
 
   <div class="upload-grid">
@@ -443,8 +522,9 @@
       <div class="card-icon">📋</div>
       <div class="card-label">File 1</div>
       <div class="card-title">Zoom Data File</div>
-      <div class="card-hint">Contains Phone, emailid columns</div>
+      <div class="card-hint">Phone + emailid, or phone_number + emailid · any column order</div>
       <div class="file-name" id="zoomFileName"></div>
+      <div class="detected" id="zoomDetected"></div>
       <input type="file" class="file-input" id="zoomInput" accept=".csv">
     </div>
 
@@ -452,10 +532,10 @@
       <div class="req-pill" id="pill2">Required</div>
       <div class="card-icon">📝</div>
       <div class="card-label">File 2</div>
-      <div class="card-title">Zoom Registration File</div>
-      <div class="card-hint">Contains Phone, Email columns</div>
-      <div class="file-name" id="regFileName"></div>
-      <input type="file" class="file-input" id="regInput" accept=".csv">
+      <div class="card-title">Zoom Registration File(s)</div>
+      <div class="card-hint" id="regHint">Contains Phone, Email columns · select one or more files</div>
+      <div class="file-list" id="regFileList"></div>
+      <input type="file" class="file-input" id="regInput" accept=".csv" multiple>
     </div>
   </div>
 
@@ -486,6 +566,8 @@
       </div>
     </div>
 
+    <div class="match-info" id="matchInfo"></div>
+
     <div class="split-notice" id="splitNotice">
       <span>⚠</span><span id="splitNoticeText"></span>
     </div>
@@ -510,45 +592,148 @@
 <script>
 const MAX_BYTES = 2 * 1024 * 1024; // strict 2 MB per file
 
-let zoomData = null;
-let regData = null;
+let zoomTable = null; // parsed Zoom data file: { name, headers, rows, cols, rowCount }
+let regTables = [];   // parsed registration files, one entry per uploaded file
+let regSeq = 0;
 let ytjRows = [];
 let ytjHeaders = [];
 let csvParts = []; // array of CSV strings, each < 2 MB
 
+const REG_HINT = 'Contains Phone, Email columns · select one or more files';
+
 document.getElementById('zoomInput').addEventListener('change', function(e) {
   const file = e.target.files[0];
+  e.target.value = '';
   if (!file) return;
-  readFile(file, 'zoom');
+  loadZoomFile(file);
 });
 document.getElementById('regInput').addEventListener('change', function(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  readFile(file, 'reg');
+  const files = Array.from(e.target.files);
+  e.target.value = ''; // lets the same file be picked again after it is removed
+  if (!files.length) return;
+  addRegFiles(files);
 });
 
-function readFile(file, type) {
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const text = e.target.result;
-    if (type === 'zoom') {
-      zoomData = text;
-      document.getElementById('zoomFileName').textContent = '✓ ' + file.name;
-      document.getElementById('card1').classList.add('has-file');
-      document.getElementById('pill1').textContent = '✓ Loaded';
-    } else {
-      regData = text;
-      document.getElementById('regFileName').textContent = '✓ ' + file.name;
-      document.getElementById('card2').classList.add('has-file');
-      document.getElementById('pill2').textContent = '✓ Loaded';
-    }
-    checkReady();
-  };
-  reader.readAsText(file);
+function readText(file) {
+  return new Promise(function(resolve, reject) {
+    const reader = new FileReader();
+    reader.onload = function(e) { resolve(String(e.target.result).replace(/^﻿/, '')); };
+    reader.onerror = function() { reject(reader.error); };
+    reader.readAsText(file);
+  });
+}
+
+async function readTable(file) {
+  try {
+    return parseTable(await readText(file));
+  } catch (err) {
+    return { error: 'could not be read.' };
+  }
+}
+
+// ── File 1: Zoom data (one file, replaces the previous one) ──
+async function loadZoomFile(file) {
+  hideError();
+  inputsChanged();
+  const table = await readTable(file);
+  if (table.error) {
+    zoomTable = null;
+    renderZoomCard();
+    showError(`Zoom data file "${file.name}" ${table.error}`);
+    return;
+  }
+  zoomTable = Object.assign({ name: file.name }, table);
+  renderZoomCard();
+  checkReady();
+}
+
+// ── File 2: registration (any number of files, each pick adds to the list) ──
+async function addRegFiles(files) {
+  hideError();
+  inputsChanged();
+  const problems = [];
+  for (const file of files) {
+    const already = regTables.some(t => t.name === file.name && t.size === file.size && t.lastModified === file.lastModified);
+    if (already) continue;
+    const table = await readTable(file);
+    if (table.error) { problems.push(`"${file.name}" ${table.error}`); continue; }
+    regTables.push(Object.assign({ id: ++regSeq, name: file.name, size: file.size, lastModified: file.lastModified }, table));
+    renderRegFiles();
+  }
+  renderRegFiles();
+  checkReady();
+  if (problems.length) showError('Registration file not added — ' + problems.join(' | '));
+}
+
+function removeRegFile(id) {
+  regTables = regTables.filter(t => t.id !== id);
+  hideError();
+  inputsChanged();
+  renderRegFiles();
+  checkReady();
+}
+
+// Results on screen belong to the previous set of files — hide them when the files change
+function inputsChanged() {
+  document.getElementById('resultsSection').classList.remove('visible');
+}
+
+function describeCols(table) {
+  const h = table.headers, c = table.cols;
+  const extra = [c.cc, c.local].filter(i => i !== -1).map(i => h[i]);
+  return `phone: ${h[c.phone]}${extra.length ? ' (+ ' + extra.join(', ') + ')' : ''} · email: ${h[c.email]}`;
+}
+
+function renderZoomCard() {
+  const loaded = !!zoomTable;
+  document.getElementById('card1').classList.toggle('has-file', loaded);
+  document.getElementById('pill1').textContent = loaded ? '✓ Loaded' : 'Required';
+  document.getElementById('zoomFileName').textContent = loaded ? '✓ ' + zoomTable.name : '';
+  document.getElementById('zoomDetected').textContent = loaded
+    ? `${zoomTable.rowCount.toLocaleString()} rows · ${describeCols(zoomTable)}`
+    : '';
+}
+
+function renderRegFiles() {
+  const n = regTables.length;
+  const list = document.getElementById('regFileList');
+  list.innerHTML = '';
+  for (const t of regTables) {
+    const chip = document.createElement('div');
+    chip.className = 'file-chip';
+
+    const name = document.createElement('span');
+    name.className = 'file-chip-name';
+    name.textContent = '✓ ' + t.name;
+    name.title = t.name;
+
+    const meta = document.createElement('span');
+    meta.className = 'file-chip-meta';
+    meta.textContent = t.rowCount.toLocaleString() + ' rows';
+
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'file-chip-x';
+    x.textContent = '×';
+    x.title = 'Remove this file';
+    x.setAttribute('aria-label', 'Remove ' + t.name);
+    x.addEventListener('click', function(e) {
+      e.stopPropagation(); // don't open the file picker
+      removeRegFile(t.id);
+    });
+
+    chip.appendChild(name);
+    chip.appendChild(meta);
+    chip.appendChild(x);
+    list.appendChild(chip);
+  }
+  document.getElementById('card2').classList.toggle('has-file', n > 0);
+  document.getElementById('pill2').textContent = n === 0 ? 'Required' : n === 1 ? '✓ Loaded' : `✓ ${n} files`;
+  document.getElementById('regHint').textContent = n === 0 ? REG_HINT : 'Click to add more files';
 }
 
 function checkReady() {
-  document.getElementById('processBtn').disabled = !(zoomData && regData);
+  document.getElementById('processBtn').disabled = !(zoomTable && regTables.length);
 }
 
 function parseCSV(text) {
@@ -577,85 +762,51 @@ function setProgress(pct, label) {
 
 async function processFiles() {
   hideError();
+  if (!zoomTable || regTables.length === 0) { checkReady(); return; }
   document.getElementById('progressWrap').classList.add('visible');
   document.getElementById('resultsSection').classList.remove('visible');
   document.getElementById('processBtn').disabled = true;
 
   await sleep(50);
-  setProgress(10, 'Parsing Zoom data file...');
+  setProgress(10, 'Reading Zoom data file...');
   await sleep(100);
 
-  // ── Parse Zoom Data File ──────────────────────────────
-  const zoomRows = parseCSV(zoomData);
-  if (zoomRows.length < 2) { showError('Zoom data file appears empty or invalid.'); return; }
-  const zoomHeaders = zoomRows[0];
-  const zoomPhoneIdx = findColIndex(zoomHeaders, ['phone']);
-  const zoomEmailIdx = findColIndex(zoomHeaders, ['emailid', 'email']);
-
-  if (zoomPhoneIdx === -1 || zoomEmailIdx === -1) {
-    showError('Zoom data file must have "Phone" and "emailid" (or "email") columns.'); return;
-  }
-
-  setProgress(30, 'Parsing registration file...');
-  await sleep(100);
-
-  // ── Parse Registration File (skip metadata header) ────
-  const regLines = regData.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  let dataStartIdx = 0;
-  for (let i = 0; i < regLines.length; i++) {
-    const cols = regLines[i].split(',').map(c => c.replace(/"/g,'').trim().toLowerCase());
-    if (cols.includes('phone') || cols.includes('email')) {
-      dataStartIdx = i;
-      break;
-    }
-  }
-
-  const regCSV = regLines.slice(dataStartIdx).join('\n');
-  const regRows = parseCSV(regCSV);
-  if (regRows.length < 2) { showError('Registration file appears empty or has unexpected format.'); return; }
-
-  const regHeaders = regRows[0];
-  const regPhoneIdx = findColIndex(regHeaders, ['phone']);
-  const regEmailIdx = findColIndex(regHeaders, ['email']);
-
-  if (regPhoneIdx === -1 || regEmailIdx === -1) {
-    showError('Registration file must have "Phone" and "Email" columns.'); return;
-  }
-
-  setProgress(55, 'Cleaning phone numbers...');
-  await sleep(100);
-
-  // ── Build registration lookup sets ───────────────────
+  // ── Build registration lookup sets from every registration file ──
   const regPhoneSet = new Set();
   const regEmailSet = new Set();
+  let regRowCount = 0;
 
-  for (let i = 1; i < regRows.length; i++) {
-    const row = regRows[i];
-    if (!row || row.length < 2) continue;
+  for (let f = 0; f < regTables.length; f++) {
+    const table = regTables[f];
+    setProgress(30 + Math.round(40 * f / regTables.length),
+      regTables.length === 1 ? 'Reading registration file...' : `Reading registration file ${f + 1} of ${regTables.length}...`);
+    await sleep(regTables.length > 4 ? 30 : 100);
 
-    let phone = (row[regPhoneIdx] || '').replace(/[^0-9]/g, '');
-    if (phone.length >= 10) phone = phone.slice(-10);
-    if (phone) regPhoneSet.add(phone);
+    for (const row of table.rows) {
+      if (!row || row.length < 2) continue;
+      regRowCount++;
 
-    const email = (row[regEmailIdx] || '').toLowerCase().trim();
-    if (email) regEmailSet.add(email);
+      for (const phone of phoneKeys(row, table.cols)) regPhoneSet.add(phone);
+
+      const email = emailKey(row[table.cols.email]);
+      if (email) regEmailSet.add(email);
+    }
   }
 
   setProgress(75, 'Matching records...');
   await sleep(100);
 
-  // ── Find YTJ rows ─────────────────────────────────────
-  ytjHeaders = zoomHeaders;
+  // ── Find YTJ rows (no phone match AND no email match in any registration file) ──
+  ytjHeaders = zoomTable.headers;
   ytjRows = [];
+  let totalZoom = 0;
 
-  for (let i = 1; i < zoomRows.length; i++) {
-    const row = zoomRows[i];
+  for (const row of zoomTable.rows) {
     if (!row || row.length < 2) continue;
+    totalZoom++;
 
-    const zPhone = (row[zoomPhoneIdx] || '').replace(/[^0-9]/g, '').slice(-10);
-    const zEmail = (row[zoomEmailIdx] || '').toLowerCase().trim();
-
-    const phoneMatched = zPhone && regPhoneSet.has(zPhone);
+    const phoneMatched = phoneKeys(row, zoomTable.cols).some(k => regPhoneSet.has(k));
+    const zEmail = emailKey(row[zoomTable.cols.email]);
     const emailMatched = zEmail && regEmailSet.has(zEmail);
 
     if (!phoneMatched && !emailMatched) {
@@ -670,7 +821,6 @@ async function processFiles() {
   csvParts = buildParts();
 
   // ── Stats ──────────────────────────────────────────────
-  const totalZoom = zoomRows.length - 1;
   const matched = totalZoom - ytjRows.length;
 
   document.getElementById('statTotal').textContent = totalZoom.toLocaleString();
@@ -680,12 +830,39 @@ async function processFiles() {
   setProgress(100, 'Done!');
   await sleep(200);
 
+  renderMatchInfo(regRowCount, regPhoneSet.size, regEmailSet.size);
   renderDownloads();
   buildPreviewTable();
 
   document.getElementById('progressWrap').classList.remove('visible');
   document.getElementById('resultsSection').classList.add('visible');
-  document.getElementById('processBtn').disabled = false;
+  checkReady();
+}
+
+// ── Show which files and columns the match used ─────────
+function renderMatchInfo(regRowCount, phoneCount, emailCount) {
+  const box = document.getElementById('matchInfo');
+  box.innerHTML = '';
+  const line = function(label, text, cls) {
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    if (label) {
+      const b = document.createElement('b');
+      b.textContent = label;
+      div.appendChild(b);
+      div.appendChild(document.createTextNode(' '));
+    }
+    div.appendChild(document.createTextNode(text));
+    box.appendChild(div);
+  };
+
+  line('Zoom data:', `${zoomTable.name} · ${describeCols(zoomTable)}`);
+  const n = regTables.length;
+  line('Checked against:', `${n} registration file${n === 1 ? '' : 's'} · ${regRowCount.toLocaleString()} rows · ` +
+    `${phoneCount.toLocaleString()} phone numbers · ${emailCount.toLocaleString()} emails`);
+  if (n > 1) {
+    for (const t of regTables) line('', `${t.name} — ${t.rowCount.toLocaleString()} rows`, 'sub');
+  }
 }
 
 // ── Split CSV output into parts, each < 2 MB ────────────
@@ -813,15 +990,13 @@ function buildPreviewTable() {
 }
 
 function resetTool() {
-  zoomData = null; regData = null; ytjRows = []; ytjHeaders = []; csvParts = [];
-  ['card1','card2'].forEach(id => document.getElementById(id).classList.remove('has-file'));
-  document.getElementById('zoomFileName').textContent = '';
-  document.getElementById('regFileName').textContent = '';
-  document.getElementById('pill1').textContent = 'Required';
-  document.getElementById('pill2').textContent = 'Required';
+  zoomTable = null; regTables = []; ytjRows = []; ytjHeaders = []; csvParts = [];
+  renderZoomCard();
+  renderRegFiles();
   document.getElementById('zoomInput').value = '';
   document.getElementById('regInput').value = '';
   document.getElementById('downloadsArea').innerHTML = '';
+  document.getElementById('matchInfo').innerHTML = '';
   document.getElementById('splitNotice').classList.remove('visible');
   document.getElementById('resultsSection').classList.remove('visible');
   document.getElementById('progressWrap').classList.remove('visible');
@@ -829,19 +1004,104 @@ function resetTool() {
   checkReady();
 }
 
-function findColIndex(headers, names) {
-  for (let i = 0; i < headers.length; i++) {
-    const h = headers[i].toLowerCase().replace(/[^a-z]/g,'');
-    if (names.some(n => h === n || h.includes(n))) return i;
-  }
-  return -1;
+// ── Column detection ────────────────────────────────────
+// Columns are found by header name, never by position, so they can sit anywhere
+// in the file. Supported Zoom data layouts:
+//   old:  Phone, emailid
+//   new:  country_code, number_without_country_code, phone_number, emailid
+// Only the phone and email columns are used for matching; every other column is
+// carried through to the report untouched.
+const PHONE_NAMES  = ['phone', 'phonenumber', 'phoneno'];
+const MOBILE_NAMES = ['mobile', 'mobilenumber', 'mobileno', 'contactnumber', 'contactno', 'whatsapp', 'whatsappnumber', 'whatsappno'];
+const EMAIL_NAMES  = ['emailid', 'email', 'emailaddress', 'mailid'];
+const CC_NAMES     = ['dialcode', 'isdcode', 'callingcode'];
+
+function normHeader(h) {
+  return String(h == null ? '' : h).toLowerCase().replace(/[^a-z]/g, '');
 }
+
+function detectColumns(headers) {
+  const n = (headers || []).map(function(h) {
+    const raw = String(h == null ? '' : h);
+    // an e-mail address or a phone number is a value, not a header name
+    if (raw.includes('@') || raw.replace(/[^0-9]/g, '').length > 4) return '';
+    const s = normHeader(raw);
+    return s.length <= 40 ? s : '';
+  });
+  const find = pred => n.findIndex((h, i) => h !== '' && pred(h, i));
+
+  // helper columns of the new layout
+  const cc    = find(h => (h.includes('countrycode') && !h.includes('without')) || CC_NAMES.includes(h));
+  const local = find(h => h.includes('withoutcountrycode'));
+  const free  = i => i !== cc && i !== local;
+
+  let phone = find((h, i) => free(i) && PHONE_NAMES.includes(h));
+  if (phone === -1) phone = find((h, i) => free(i) && h.includes('phone'));
+  if (phone === -1) phone = find((h, i) => free(i) && (MOBILE_NAMES.includes(h) || h.includes('mobile')));
+  if (phone === -1) phone = local; // only number_without_country_code is present
+
+  let email = find(h => EMAIL_NAMES.includes(h));
+  if (email === -1) email = find((h, i) => i !== phone && h.includes('email'));
+
+  return { phone: phone, email: email, cc: cc, local: local === phone ? -1 : local };
+}
+
+// The header is normally the first row; Zoom registration reports have a few
+// lines of report details above it, so look for the first row that has both columns.
+function locateHeader(rows) {
+  const limit = Math.min(rows.length, 200);
+  let partial = -1;
+  for (let i = 0; i < limit; i++) {
+    const c = detectColumns(rows[i]);
+    if (c.phone !== -1 && c.email !== -1) return i;
+    if (partial === -1 && (c.phone !== -1 || c.email !== -1)) partial = i;
+  }
+  return partial;
+}
+
+function parseTable(text) {
+  const all = parseCSV(text);
+  if (all.length < 2) return { error: 'appears empty or invalid.' };
+  const h = locateHeader(all);
+  if (h === -1) return { error: 'has no header row with phone and email columns.' };
+  const headers = all[h];
+  const cols = detectColumns(headers);
+  if (cols.phone === -1 || cols.email === -1) {
+    const missing = cols.phone === -1 ? 'phone column (e.g. Phone, phone_number)' : 'email column (e.g. emailid, Email)';
+    return { error: `has no ${missing}. Columns found: ${headers.filter(Boolean).join(', ')}` };
+  }
+  const rows = all.slice(h + 1);
+  return { headers: headers, cols: cols, rows: rows, rowCount: rows.filter(r => r && r.length >= 2).length };
+}
+
+// ── Match keys ──────────────────────────────────────────
+function onlyDigits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+function last10(d) { return d.length > 10 ? d.slice(-10) : d; }
+function emailKey(v) { return String(v == null ? '' : v).toLowerCase().trim(); }
+
+// Phone numbers are compared on their last 10 digits, so "+91 98765 43210",
+// "919876543210" and "9876543210" are all the same number.
+function phoneKeys(row, cols) {
+  const keys = [];
+  const cc = cols.cc === -1 ? '' : onlyDigits(row[cols.cc]);
+  for (const idx of [cols.phone, cols.local]) {
+    if (idx === -1) continue;
+    const d = onlyDigits(row[idx]);
+    if (!d) continue;
+    keys.push(last10(d));
+    // National numbers shorter than 10 digits (some countries) are stored without
+    // the country code in the new layout — also try them with country_code in front.
+    if (cc && d.length >= 6 && d.length < 10) keys.push(last10(cc + d));
+  }
+  return keys;
+}
+
 function showError(msg) {
   const el = document.getElementById('errorBox');
   el.textContent = '⚠ ' + msg;
   el.classList.add('visible');
   document.getElementById('progressWrap').classList.remove('visible');
-  document.getElementById('processBtn').disabled = false;
+  checkReady();
 }
 function hideError() { document.getElementById('errorBox').classList.remove('visible'); }
 function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
