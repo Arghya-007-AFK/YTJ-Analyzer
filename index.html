@@ -153,15 +153,6 @@
     color: var(--text-dim);
     font-family: 'DM Mono', monospace;
   }
-  .file-name {
-    font-size: 12px;
-    color: var(--accent3);
-    font-family: 'DM Mono', monospace;
-    margin-top: 8px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .file-input { display: none; }
 
   .req-pill {
@@ -282,9 +273,63 @@
     letter-spacing: 1px;
   }
 
-  /* Split notice */
-  .split-notice {
-    display: none;
+  /* Output format buttons: one download per report layout */
+  .format-title {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .format-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 600px) { .format-grid { grid-template-columns: 1fr; } }
+  .btn-format {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 22px 16px;
+    background: rgba(67,233,123,0.1);
+    border: 1.5px solid rgba(67,233,123,0.4);
+    border-radius: var(--radius);
+    color: var(--accent3);
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .btn-format:hover { background: rgba(67,233,123,0.18); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(67,233,123,0.15); }
+  .btn-format:active { transform: translateY(0); }
+  .btn-format.lms {
+    background: rgba(108,99,255,0.14);
+    border-color: rgba(108,99,255,0.55);
+    color: #b3aeff;
+  }
+  .btn-format.lms:hover { background: rgba(108,99,255,0.24); box-shadow: 0 8px 30px rgba(108,99,255,0.25); }
+  .btn-format .fmt-name { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+  .btn-format .fmt-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    padding: 3px 10px;
+    border-radius: 100px;
+    border: 1px solid currentColor;
+    opacity: 0.8;
+  }
+
+  /* Notices under the format buttons (LMS columns missing from the upload) */
+  .downloads-area { margin-bottom: 16px; }
+  .downloads-area:empty { display: none; }
+  .notice {
+    display: flex;
     align-items: center;
     gap: 10px;
     background: rgba(255,181,71,0.08);
@@ -294,56 +339,8 @@
     color: var(--warn);
     font-size: 13px;
     font-family: 'DM Mono', monospace;
-    margin-bottom: 16px;
-  }
-  .split-notice.visible { display: flex; }
-
-  /* Download buttons */
-  .downloads-area { margin-bottom: 16px; }
-  .btn-download {
-    width: 100%;
-    padding: 16px;
-    background: rgba(67,233,123,0.1);
-    border: 1.5px solid rgba(67,233,123,0.35);
-    border-radius: var(--radius);
-    color: var(--accent3);
-    font-family: 'Syne', sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
     margin-bottom: 10px;
   }
-  .btn-download:hover { background: rgba(67,233,123,0.18); transform: translateY(-2px); }
-  .btn-download .size-tag {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    font-weight: 400;
-    background: rgba(67,233,123,0.12);
-    border: 1px solid rgba(67,233,123,0.25);
-    padding: 3px 10px;
-    border-radius: 100px;
-  }
-  .btn-download.part {
-    background: var(--surface);
-    border: 1.5px solid var(--border);
-    color: var(--text);
-    justify-content: space-between;
-    padding: 14px 20px;
-    font-size: 14px;
-  }
-  .btn-download.part:hover { border-color: var(--accent3); color: var(--accent3); }
-  .btn-download.part .size-tag {
-    background: var(--surface2);
-    border-color: var(--border);
-    color: var(--text-muted);
-  }
-  .btn-download.part:hover .size-tag { border-color: rgba(67,233,123,0.25); color: var(--accent3); }
-  .part-left { display: flex; align-items: center; gap: 10px; }
 
   .preview-card {
     background: var(--surface);
@@ -370,6 +367,23 @@
     font-size: 11px;
     color: var(--text-muted);
   }
+  .preview-header { gap: 12px; flex-wrap: wrap; }
+  .preview-tabs { display: flex; gap: 6px; margin-left: auto; }
+  .preview-tab {
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .preview-tab:hover { color: var(--text); border-color: var(--text-muted); }
+  .preview-tab.active { color: var(--accent3); border-color: rgba(67,233,123,0.45); background: rgba(67,233,123,0.08); }
+  .preview-tab.lms.active { color: #b3aeff; border-color: rgba(108,99,255,0.6); background: rgba(108,99,255,0.14); }
   .table-wrap { overflow-x: auto; }
   table {
     width: 100%;
@@ -424,17 +438,7 @@
   }
   .error-box.visible { display: block; }
 
-  /* Detected columns (Zoom data card) */
-  .detected {
-    font-size: 11px;
-    color: var(--text-muted);
-    font-family: 'DM Mono', monospace;
-    margin-top: 6px;
-    line-height: 1.5;
-    word-break: break-word;
-  }
-
-  /* Registration card: one chip per uploaded file */
+  /* Upload cards: one chip per uploaded file */
   .file-list {
     position: relative;
     z-index: 1;
@@ -486,6 +490,16 @@
     border-color: rgba(255,101,132,0.35);
     background: rgba(255,101,132,0.1);
   }
+  /* Zoom data chips: second line with the columns picked up for matching */
+  .file-chip { flex-wrap: wrap; }
+  .file-chip-cols {
+    flex-basis: 100%;
+    padding: 0 5px 3px 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
 
   /* What the match was run against (results) */
   .match-info {
@@ -513,7 +527,7 @@
   <div class="header">
     <div class="badge">Be10x Internal Tool</div>
     <h1>YTJ Analyzer</h1>
-    <p class="subtitle">Upload Zoom data + Registration CSV(s) → Download "Yet to Join" report instantly</p>
+    <p class="subtitle">Upload Zoom data + Registration CSV(s) → Download "Yet to Join" report in WATI or LMS format</p>
   </div>
 
   <div class="upload-grid">
@@ -521,11 +535,10 @@
       <div class="req-pill" id="pill1">Required</div>
       <div class="card-icon">📋</div>
       <div class="card-label">File 1</div>
-      <div class="card-title">Zoom Data File</div>
-      <div class="card-hint">Phone + emailid, or phone_number + emailid · any column order</div>
-      <div class="file-name" id="zoomFileName"></div>
-      <div class="detected" id="zoomDetected"></div>
-      <input type="file" class="file-input" id="zoomInput" accept=".csv">
+      <div class="card-title">Zoom Data File(s)</div>
+      <div class="card-hint" id="zoomHint">Phone or phone_number + emailid or email · any column order · select one or more files</div>
+      <div class="file-list" id="zoomFileList"></div>
+      <input type="file" class="file-input" id="zoomInput" accept=".csv" multiple>
     </div>
 
     <div class="upload-card" id="card2" onclick="document.getElementById('regInput').click()">
@@ -568,8 +581,16 @@
 
     <div class="match-info" id="matchInfo"></div>
 
-    <div class="split-notice" id="splitNotice">
-      <span>⚠</span><span id="splitNoticeText"></span>
+    <div class="format-title">Download Yet to Join report</div>
+    <div class="format-grid">
+      <button type="button" class="btn-format wati" id="btn-wati" onclick="downloadFormat('wati')">
+        <span class="fmt-name">⬇ WATI Format</span>
+        <span class="fmt-meta" id="meta-wati"></span>
+      </button>
+      <button type="button" class="btn-format lms" id="btn-lms" onclick="downloadFormat('lms')">
+        <span class="fmt-name">⬇ LMS Format</span>
+        <span class="fmt-meta" id="meta-lms"></span>
+      </button>
     </div>
 
     <div class="downloads-area" id="downloadsArea"></div>
@@ -577,6 +598,10 @@
     <div class="preview-card">
       <div class="preview-header">
         <div class="preview-title">Preview — First 10 rows</div>
+        <div class="preview-tabs">
+          <button type="button" class="preview-tab wati active" data-format="wati" onclick="showPreview('wati')">WATI</button>
+          <button type="button" class="preview-tab lms" data-format="lms" onclick="showPreview('lms')">LMS</button>
+        </div>
         <div class="preview-count" id="previewCount"></div>
       </div>
       <div class="table-wrap">
@@ -590,22 +615,32 @@
 </div>
 
 <script>
-const MAX_BYTES = 2 * 1024 * 1024; // strict 2 MB per file
-
-let zoomTable = null; // parsed Zoom data file: { name, headers, rows, cols, rowCount }
+let zoomTables = [];  // parsed Zoom data files, one entry per uploaded file: { id, name, headers, rows, cols, rowCount }
 let regTables = [];   // parsed registration files, one entry per uploaded file
-let regSeq = 0;
-let ytjRows = [];
-let ytjHeaders = [];
-let csvParts = []; // array of CSV strings, each < 2 MB
+let fileSeq = 0;
+let reports = {};          // one per output format: { headers, rows, csv, bytes }
+let reportNotes = [];      // things worth knowing about the reports (shown under the format buttons)
+let previewFormat = 'wati';
 
+// ── Output formats ──────────────────────────────────────
+// Both are built from the same Yet-to-Join rows.
+//   WATI Format: the Zoom data file's own columns, exactly as uploaded.
+//   LMS Format:  the fixed columns below, always in this order, whatever order
+//                (or header spelling) they have in the uploaded file.
+const FORMAT_ORDER = ['wati', 'lms'];
+const FORMAT_LABEL = { wati: 'WATI Format', lms: 'LMS Format' };
+const FORMAT_TAG   = { wati: 'WATI', lms: 'LMS' };
+const LMS_COLUMNS  = ['Name', 'country_code', 'number_without_country_code', 'phone_number',
+                      'emailid', 'video', 'time', 'zoomads', 'zoomid'];
+
+const ZOOM_HINT = 'Phone or phone_number + emailid or email · any column order · select one or more files';
 const REG_HINT = 'Contains Phone, Email columns · select one or more files';
 
 document.getElementById('zoomInput').addEventListener('change', function(e) {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  loadZoomFile(file);
+  const files = Array.from(e.target.files);
+  e.target.value = ''; // lets the same file be picked again after it is removed
+  if (!files.length) return;
+  addZoomFiles(files);
 });
 document.getElementById('regInput').addEventListener('change', function(e) {
   const files = Array.from(e.target.files);
@@ -631,47 +666,36 @@ async function readTable(file) {
   }
 }
 
-// ── File 1: Zoom data (one file, replaces the previous one) ──
-async function loadZoomFile(file) {
-  hideError();
-  inputsChanged();
-  const table = await readTable(file);
-  if (table.error) {
-    zoomTable = null;
-    renderZoomCard();
-    showError(`Zoom data file "${file.name}" ${table.error}`);
-    return;
-  }
-  zoomTable = Object.assign({ name: file.name }, table);
-  renderZoomCard();
-  checkReady();
-}
-
-// ── File 2: registration (any number of files, each pick adds to the list) ──
-async function addRegFiles(files) {
+// ── Both upload cards take any number of files; each pick adds to the list ──
+async function addFiles(tables, files, render, what) {
   hideError();
   inputsChanged();
   const problems = [];
   for (const file of files) {
-    const already = regTables.some(t => t.name === file.name && t.size === file.size && t.lastModified === file.lastModified);
+    const already = tables.some(t => t.name === file.name && t.size === file.size && t.lastModified === file.lastModified);
     if (already) continue;
     const table = await readTable(file);
     if (table.error) { problems.push(`"${file.name}" ${table.error}`); continue; }
-    regTables.push(Object.assign({ id: ++regSeq, name: file.name, size: file.size, lastModified: file.lastModified }, table));
-    renderRegFiles();
+    tables.push(Object.assign({ id: ++fileSeq, name: file.name, size: file.size, lastModified: file.lastModified }, table));
+    render();
   }
-  renderRegFiles();
+  render();
   checkReady();
-  if (problems.length) showError('Registration file not added — ' + problems.join(' | '));
+  if (problems.length) showError(what + ' not added — ' + problems.join(' | '));
 }
 
-function removeRegFile(id) {
-  regTables = regTables.filter(t => t.id !== id);
+function removeFile(tables, id, render) {
+  const i = tables.findIndex(t => t.id === id);
+  if (i !== -1) tables.splice(i, 1);
   hideError();
   inputsChanged();
-  renderRegFiles();
+  render();
   checkReady();
 }
+
+// File 1: Zoom data · File 2: registration
+function addZoomFiles(files) { return addFiles(zoomTables, files, renderZoomFiles, 'Zoom data file'); }
+function addRegFiles(files)  { return addFiles(regTables,  files, renderRegFiles,  'Registration file'); }
 
 // Results on screen belong to the previous set of files — hide them when the files change
 function inputsChanged() {
@@ -684,21 +708,13 @@ function describeCols(table) {
   return `phone: ${h[c.phone]}${extra.length ? ' (+ ' + extra.join(', ') + ')' : ''} · email: ${h[c.email]}`;
 }
 
-function renderZoomCard() {
-  const loaded = !!zoomTable;
-  document.getElementById('card1').classList.toggle('has-file', loaded);
-  document.getElementById('pill1').textContent = loaded ? '✓ Loaded' : 'Required';
-  document.getElementById('zoomFileName').textContent = loaded ? '✓ ' + zoomTable.name : '';
-  document.getElementById('zoomDetected').textContent = loaded
-    ? `${zoomTable.rowCount.toLocaleString()} rows · ${describeCols(zoomTable)}`
-    : '';
-}
-
-function renderRegFiles() {
-  const n = regTables.length;
-  const list = document.getElementById('regFileList');
+// One chip per uploaded file: name, row count, × to remove. Zoom data chips also
+// show which columns were picked up for matching.
+function renderFileCard(o) {
+  const n = o.tables.length;
+  const list = document.getElementById(o.list);
   list.innerHTML = '';
-  for (const t of regTables) {
+  for (const t of o.tables) {
     const chip = document.createElement('div');
     chip.className = 'file-chip';
 
@@ -719,21 +735,41 @@ function renderRegFiles() {
     x.setAttribute('aria-label', 'Remove ' + t.name);
     x.addEventListener('click', function(e) {
       e.stopPropagation(); // don't open the file picker
-      removeRegFile(t.id);
+      o.remove(t.id);
     });
 
     chip.appendChild(name);
     chip.appendChild(meta);
     chip.appendChild(x);
+    if (o.showCols) {
+      const cols = document.createElement('span');
+      cols.className = 'file-chip-cols';
+      cols.textContent = describeCols(t);
+      chip.appendChild(cols);
+    }
     list.appendChild(chip);
   }
-  document.getElementById('card2').classList.toggle('has-file', n > 0);
-  document.getElementById('pill2').textContent = n === 0 ? 'Required' : n === 1 ? '✓ Loaded' : `✓ ${n} files`;
-  document.getElementById('regHint').textContent = n === 0 ? REG_HINT : 'Click to add more files';
+  document.getElementById(o.card).classList.toggle('has-file', n > 0);
+  document.getElementById(o.pill).textContent = n === 0 ? 'Required' : n === 1 ? '✓ Loaded' : `✓ ${n} files`;
+  document.getElementById(o.hint).textContent = n === 0 ? o.hintText : 'Click to add more files';
+}
+
+function renderZoomFiles() {
+  renderFileCard({
+    tables: zoomTables, list: 'zoomFileList', card: 'card1', pill: 'pill1', hint: 'zoomHint', hintText: ZOOM_HINT,
+    showCols: true, remove: function(id) { removeFile(zoomTables, id, renderZoomFiles); }
+  });
+}
+
+function renderRegFiles() {
+  renderFileCard({
+    tables: regTables, list: 'regFileList', card: 'card2', pill: 'pill2', hint: 'regHint', hintText: REG_HINT,
+    showCols: false, remove: function(id) { removeFile(regTables, id, renderRegFiles); }
+  });
 }
 
 function checkReady() {
-  document.getElementById('processBtn').disabled = !(zoomTable && regTables.length);
+  document.getElementById('processBtn').disabled = !(zoomTables.length && regTables.length);
 }
 
 function parseCSV(text) {
@@ -762,13 +798,13 @@ function setProgress(pct, label) {
 
 async function processFiles() {
   hideError();
-  if (!zoomTable || regTables.length === 0) { checkReady(); return; }
+  if (zoomTables.length === 0 || regTables.length === 0) { checkReady(); return; }
   document.getElementById('progressWrap').classList.add('visible');
   document.getElementById('resultsSection').classList.remove('visible');
   document.getElementById('processBtn').disabled = true;
 
   await sleep(50);
-  setProgress(10, 'Reading Zoom data file...');
+  setProgress(10, zoomTables.length === 1 ? 'Reading Zoom data file...' : `Reading ${zoomTables.length} Zoom data files...`);
   await sleep(100);
 
   // ── Build registration lookup sets from every registration file ──
@@ -797,40 +833,54 @@ async function processFiles() {
   await sleep(100);
 
   // ── Find YTJ rows (no phone match AND no email match in any registration file) ──
-  ytjHeaders = zoomTable.headers;
-  ytjRows = [];
-  let totalZoom = 0;
+  // Every Zoom data file is checked with its own columns; the rows stay in file order.
+  const ytjByFile = [];             // one list of YTJ rows per Zoom data file
+  const earlierPhones = new Set();  // phone numbers of the Zoom data files already gone through
+  let totalZoom = 0, ytjCount = 0, repeats = 0;
 
-  for (const row of zoomTable.rows) {
-    if (!row || row.length < 2) continue;
-    totalZoom++;
+  for (let f = 0; f < zoomTables.length; f++) {
+    const table = zoomTables[f];
+    const kept = [];
+    const filePhones = [];
 
-    const phoneMatched = phoneKeys(row, zoomTable.cols).some(k => regPhoneSet.has(k));
-    const zEmail = emailKey(row[zoomTable.cols.email]);
-    const emailMatched = zEmail && regEmailSet.has(zEmail);
+    for (const row of table.rows) {
+      if (!row || row.length < 2) continue;
+      totalZoom++;
 
-    if (!phoneMatched && !emailMatched) {
-      ytjRows.push(row);
+      const keys = phoneKeys(row, table.cols);
+      const phoneMatched = keys.some(k => regPhoneSet.has(k));
+      const zEmail = emailKey(row[table.cols.email]);
+      const emailMatched = zEmail && regEmailSet.has(zEmail);
+
+      if (!phoneMatched && !emailMatched) {
+        kept.push(row);
+        if (f > 0 && keys.some(k => earlierPhones.has(k))) repeats++;
+      }
+      for (const k of keys) filePhones.push(k);
     }
+
+    for (const k of filePhones) earlierPhones.add(k);
+    ytjByFile.push(kept);
+    ytjCount += kept.length;
   }
 
-  setProgress(90, 'Splitting into files (2 MB limit)...');
+  setProgress(90, 'Building WATI and LMS files...');
   await sleep(100);
 
-  // ── Build CSV parts (each strictly under 2 MB) ────────
-  csvParts = buildParts();
+  // ── Build both reports: one complete file per format ──
+  buildReports(ytjByFile, repeats);
 
   // ── Stats ──────────────────────────────────────────────
-  const matched = totalZoom - ytjRows.length;
+  const matched = totalZoom - ytjCount;
 
   document.getElementById('statTotal').textContent = totalZoom.toLocaleString();
   document.getElementById('statJoined').textContent = matched.toLocaleString();
-  document.getElementById('statYTJ').textContent = ytjRows.length.toLocaleString();
+  document.getElementById('statYTJ').textContent = ytjCount.toLocaleString();
 
   setProgress(100, 'Done!');
   await sleep(200);
 
-  renderMatchInfo(regRowCount, regPhoneSet.size, regEmailSet.size);
+  renderMatchInfo(totalZoom, regRowCount, regPhoneSet.size, regEmailSet.size);
   renderDownloads();
   buildPreviewTable();
 
@@ -840,7 +890,7 @@ async function processFiles() {
 }
 
 // ── Show which files and columns the match used ─────────
-function renderMatchInfo(regRowCount, phoneCount, emailCount) {
+function renderMatchInfo(zoomRowCount, regRowCount, phoneCount, emailCount) {
   const box = document.getElementById('matchInfo');
   box.innerHTML = '';
   const line = function(label, text, cls) {
@@ -856,7 +906,13 @@ function renderMatchInfo(regRowCount, phoneCount, emailCount) {
     box.appendChild(div);
   };
 
-  line('Zoom data:', `${zoomTable.name} · ${describeCols(zoomTable)}`);
+  const z = zoomTables.length;
+  if (z === 1) {
+    line('Zoom data:', `${zoomTables[0].name} · ${describeCols(zoomTables[0])}`);
+  } else {
+    line('Zoom data:', `${z} files · ${zoomRowCount.toLocaleString()} rows`);
+    for (const t of zoomTables) line('', `${t.name} — ${t.rowCount.toLocaleString()} rows · ${describeCols(t)}`, 'sub');
+  }
   const n = regTables.length;
   line('Checked against:', `${n} registration file${n === 1 ? '' : 's'} · ${regRowCount.toLocaleString()} rows · ` +
     `${phoneCount.toLocaleString()} phone numbers · ${emailCount.toLocaleString()} emails`);
@@ -865,39 +921,142 @@ function renderMatchInfo(regRowCount, phoneCount, emailCount) {
   }
 }
 
-// ── Split CSV output into parts, each < 2 MB ────────────
-function buildParts() {
-  const encoder = new TextEncoder();
-  const headerLine = ytjHeaders.map(quoteCSV).join(',') + '\n';
-  const headerBytes = encoder.encode(headerLine).length;
-
-  const parts = [];
-  let currentLines = [headerLine];
-  let currentBytes = headerBytes;
-
-  for (const row of ytjRows) {
-    const line = row.map(quoteCSV).join(',') + '\n';
-    const lineBytes = encoder.encode(line).length;
-
-    // If adding this row would breach the 2 MB limit, close current part
-    if (currentBytes + lineBytes > MAX_BYTES && currentLines.length > 1) {
-      parts.push(currentLines.join(''));
-      currentLines = [headerLine];
-      currentBytes = headerBytes;
+// ── Where each LMS column sits in the uploaded Zoom data file (-1 = not there) ──
+// Found by header name, never by position. The phone, country code and email
+// columns are the ones already detected for matching, so emailid / email and
+// the other accepted spellings all end up in the LMS "emailid" column.
+function lmsSources(table) {
+  const n = table.headers.map(normHeader);
+  const c = table.cols;
+  const named = function(names) {
+    for (const name of names) {
+      const i = n.indexOf(name);
+      if (i !== -1) return i;
     }
-    currentLines.push(line);
-    currentBytes += lineBytes;
-  }
-  if (currentLines.length > 1) {
-    parts.push(currentLines.join(''));
-  }
-  // Edge case: zero YTJ rows → still give one file with just the header
-  if (parts.length === 0) parts.push(headerLine);
-  return parts;
+    return -1;
+  };
+  const local = n.findIndex(h => h.includes('withoutcountrycode'));
+  return [
+    named(['name', 'fullname']),          // Name
+    c.cc,                                 // country_code
+    local,                                // number_without_country_code
+    c.phone === local ? -1 : c.phone,     // phone_number
+    c.email,                              // emailid
+    named(['video']),
+    named(['time']),
+    named(['zoomads']),
+    named(['zoomid'])
+  ];
 }
 
-function partBytes(i) {
-  return new TextEncoder().encode(csvParts[i]).length;
+// ── Several Zoom data files → one set of WATI columns ───
+// Files with exactly the same header row are simply joined, rows untouched.
+// Otherwise the first file sets the columns and their order, and the other files'
+// columns are lined up with it: first by what the column is (phone, email, country
+// code, number without country code — so emailid and email land in one column),
+// then by header name. A column only a later file has is added at the end.
+function colKey(h) {
+  return String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function combineColumns(tables) {
+  const first = tables[0];
+  const identical = tables.every(t => t.headers.length === first.headers.length &&
+                                      t.headers.every((h, i) => h === first.headers[i]));
+  if (identical) return { headers: first.headers, maps: tables.map(() => null), gaps: tables.map(() => []) };
+
+  const ROLES = ['phone', 'email', 'cc', 'local'];
+  const headers = first.headers.slice();
+  const keys = headers.map(colKey);
+  const role = { phone: -1, email: -1, cc: -1, local: -1 };   // where each of these sits in the combined columns
+  const maps = [];                                            // per file: its column -> combined column
+
+  for (const t of tables) {
+    const map = new Array(t.headers.length).fill(-1);
+    const used = new Set();
+    const put = function(from, to) { map[from] = to; used.add(to); };
+
+    for (const r of ROLES) {
+      const from = t.cols[r];
+      if (from !== -1 && map[from] === -1 && role[r] !== -1 && !used.has(role[r])) put(from, role[r]);
+    }
+    t.headers.forEach(function(h, from) {
+      if (map[from] !== -1) return;
+      const k = colKey(h);
+      let to = -1;
+      for (let i = 0; i < keys.length; i++) {
+        if (keys[i] === k && !used.has(i)) { to = i; break; }
+      }
+      if (to === -1) { headers.push(h); keys.push(k); to = headers.length - 1; }
+      put(from, to);
+    });
+    for (const r of ROLES) {
+      if (role[r] === -1 && t.cols[r] !== -1) role[r] = map[t.cols[r]];
+    }
+    maps.push(map);
+  }
+
+  // combined columns a file has nothing for
+  const gaps = maps.map(map => headers.filter((h, i) => !map.includes(i)));
+  return { headers: headers, maps: maps, gaps: gaps };
+}
+
+function buildReports(ytjByFile, repeats) {
+  const many = zoomTables.length > 1;
+  const combined = combineColumns(zoomTables);
+  const width = combined.headers.length;
+  const watiRows = [], lmsRows = [];
+  const watiNotes = [], lmsNotes = [];
+
+  zoomTables.forEach(function(t, f) {
+    const rows = ytjByFile[f];
+
+    // WATI Format: the file's own columns
+    const map = combined.maps[f];
+    for (const row of rows) {
+      if (!map) { watiRows.push(row); continue; }
+      const out = new Array(width).fill('');
+      for (let i = 0; i < map.length; i++) if (row[i] != null) out[map[i]] = row[i];
+      watiRows.push(out);
+    }
+    if (combined.gaps[f].length) {
+      watiNotes.push(`WATI Format: ${combined.gaps[f].join(', ')} not found in "${t.name}" — left empty for its rows.`);
+    }
+
+    // LMS Format: the fixed LMS columns
+    const src = lmsSources(t);
+    for (const row of rows) lmsRows.push(src.map(i => (i === -1 || row[i] == null) ? '' : row[i]));
+    const missing = LMS_COLUMNS.filter((_, k) => src[k] === -1);
+    if (missing.length) {
+      lmsNotes.push(many
+        ? `LMS Format: ${missing.join(', ')} not found in "${t.name}" — left empty for its rows.`
+        : `LMS Format: ${missing.join(', ')} not found in the Zoom data file — ` +
+          (missing.length === 1 ? 'that column is' : 'those columns are') + ' left empty.');
+    }
+  });
+
+  reports = {
+    wati: makeReport(combined.headers, watiRows),
+    lms:  makeReport(LMS_COLUMNS, lmsRows)
+  };
+  reportNotes = watiNotes.concat(lmsNotes);
+  if (repeats > 0) {
+    reportNotes.push(`${repeats.toLocaleString()} Yet to Join row${repeats === 1 ? ' repeats' : 's repeat'} a phone number ` +
+      `from an earlier Zoom data file. Nothing is removed, so ${repeats === 1 ? 'that number appears' : 'those numbers appear'} more than once in the report.`);
+  }
+}
+
+function makeReport(headers, rows) {
+  const csv = buildCSV(headers, rows);
+  return { headers: headers, rows: rows, csv: csv, bytes: new TextEncoder().encode(csv).length };
+}
+
+// ── One complete CSV per format: the header line + every row, never split ──
+// (zero YTJ rows → a file with just the header)
+function buildCSV(headers, rows) {
+  const lines = [headers.map(quoteCSV).join(',') + '\n'];
+  for (const row of rows) lines.push(row.map(quoteCSV).join(',') + '\n');
+  return lines.join('');
 }
 
 function fmtSize(bytes) {
@@ -911,78 +1070,72 @@ function dateStamp() {
   return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 }
 
-function partFileName(i) {
-  return csvParts.length === 1
-    ? `YTJ_Report_${dateStamp()}.csv`
-    : `YTJ_Report_${dateStamp()}_Part${i+1}.csv`;
+function reportFileName(fmt) {
+  return `YTJ_Report_${FORMAT_TAG[fmt]}_${dateStamp()}.csv`;
 }
 
-// ── Render download buttons ─────────────────────────────
+// ── Render the two format buttons and anything that needs saying about them ──
 function renderDownloads() {
   const area = document.getElementById('downloadsArea');
-  const notice = document.getElementById('splitNotice');
-  const noticeText = document.getElementById('splitNoticeText');
   area.innerHTML = '';
 
-  const totalBytes = csvParts.reduce((s, _, i) => s + partBytes(i), 0);
+  for (const fmt of FORMAT_ORDER) {
+    const r = reports[fmt];
+    const cols = r.headers.length;
+    // what the big button will download
+    document.getElementById('meta-' + fmt).textContent =
+      `${cols} column${cols === 1 ? '' : 's'} · ${fmtSize(r.bytes)}`;
+  }
 
-  if (csvParts.length === 1) {
-    notice.classList.remove('visible');
-    area.innerHTML = `
-      <button class="btn-download" onclick="downloadPart(0)">
-        ⬇ Download Yet to Join CSV
-        <span class="size-tag">${fmtSize(partBytes(0))}</span>
-      </button>`;
-  } else {
-    noticeText.textContent = `Output is ${fmtSize(totalBytes)} — exceeds 2 MB limit. Split into ${csvParts.length} files.`;
-    notice.classList.add('visible');
-
-    let html = `
-      <button class="btn-download" onclick="downloadAll()">
-        ⬇ Download All ${csvParts.length} Files
-        <span class="size-tag">${fmtSize(totalBytes)} total</span>
-      </button>`;
-    for (let i = 0; i < csvParts.length; i++) {
-      html += `
-      <button class="btn-download part" onclick="downloadPart(${i})">
-        <span class="part-left">📄 ${partFileName(i)}</span>
-        <span class="size-tag">${fmtSize(partBytes(i))}</span>
-      </button>`;
-    }
-    area.innerHTML = html;
+  for (const text of reportNotes) {
+    const box = document.createElement('div');
+    box.className = 'notice';
+    const icon = document.createElement('span');
+    icon.textContent = '⚠';
+    const msg = document.createElement('span');
+    msg.textContent = text;
+    box.appendChild(icon);
+    box.appendChild(msg);
+    area.appendChild(box);
   }
 }
 
-function downloadPart(i) {
-  const blob = new Blob([csvParts[i]], { type: 'text/csv;charset=utf-8;' });
+// The WATI Format / LMS Format buttons: download that format as one complete file
+function downloadFormat(fmt) {
+  const r = reports[fmt];
+  if (!r) return;
+  const blob = new Blob([r.csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = partFileName(i);
+  a.download = reportFileName(fmt);
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 
-async function downloadAll() {
-  for (let i = 0; i < csvParts.length; i++) {
-    downloadPart(i);
-    await sleep(500); // stagger so browser doesn't block multiple downloads
-  }
+function showPreview(fmt) {
+  previewFormat = fmt;
+  buildPreviewTable();
 }
 
 function buildPreviewTable() {
-  const preview = ytjRows.slice(0, 10);
-  const count = ytjRows.length;
+  document.querySelectorAll('.preview-tab').forEach(function(tab) {
+    tab.classList.toggle('active', tab.dataset.format === previewFormat);
+  });
+  const r = reports[previewFormat];
+  if (!r) return;
+  const preview = r.rows.slice(0, 10);
+  const count = r.rows.length;
   document.getElementById('previewCount').textContent = `${count.toLocaleString()} total rows`;
 
   let html = '<thead><tr>';
-  for (const h of ytjHeaders) html += `<th>${escHtml(h)}</th>`;
+  for (const h of r.headers) html += `<th>${escHtml(h)}</th>`;
   html += '</tr></thead><tbody>';
   for (const row of preview) {
     html += '<tr>';
-    for (let i = 0; i < ytjHeaders.length; i++) html += `<td>${escHtml(row[i] || '')}</td>`;
+    for (let i = 0; i < r.headers.length; i++) html += `<td>${escHtml(row[i] || '')}</td>`;
     html += '</tr>';
   }
   html += '</tbody>';
@@ -990,14 +1143,15 @@ function buildPreviewTable() {
 }
 
 function resetTool() {
-  zoomTable = null; regTables = []; ytjRows = []; ytjHeaders = []; csvParts = [];
-  renderZoomCard();
+  zoomTables.length = 0; regTables.length = 0; reports = {}; reportNotes = [];
+  previewFormat = 'wati';
+  renderZoomFiles();
   renderRegFiles();
   document.getElementById('zoomInput').value = '';
   document.getElementById('regInput').value = '';
   document.getElementById('downloadsArea').innerHTML = '';
   document.getElementById('matchInfo').innerHTML = '';
-  document.getElementById('splitNotice').classList.remove('visible');
+  document.getElementById('previewTable').innerHTML = '';
   document.getElementById('resultsSection').classList.remove('visible');
   document.getElementById('progressWrap').classList.remove('visible');
   hideError();
@@ -1009,8 +1163,9 @@ function resetTool() {
 // in the file. Supported Zoom data layouts:
 //   old:  Phone, emailid
 //   new:  country_code, number_without_country_code, phone_number, emailid
+// The email column can be called emailid or email (see EMAIL_NAMES).
 // Only the phone and email columns are used for matching; every other column is
-// carried through to the report untouched.
+// carried through to the WATI Format report untouched.
 const PHONE_NAMES  = ['phone', 'phonenumber', 'phoneno'];
 const MOBILE_NAMES = ['mobile', 'mobilenumber', 'mobileno', 'contactnumber', 'contactno', 'whatsapp', 'whatsappnumber', 'whatsappno'];
 const EMAIL_NAMES  = ['emailid', 'email', 'emailaddress', 'mailid'];
