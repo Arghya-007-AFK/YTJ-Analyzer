@@ -546,7 +546,7 @@
       <div class="card-icon">📝</div>
       <div class="card-label">File 2</div>
       <div class="card-title">Zoom Registration File(s)</div>
-      <div class="card-hint" id="regHint">Contains Phone, Email columns · select one or more files</div>
+      <div class="card-hint" id="regHint">Registration report, or sessions export (only its Active rows are used) · select one or more files</div>
       <div class="file-list" id="regFileList"></div>
       <input type="file" class="file-input" id="regInput" accept=".csv" multiple>
     </div>
@@ -634,7 +634,7 @@ const LMS_COLUMNS  = ['Name', 'country_code', 'number_without_country_code', 'ph
                       'emailid', 'video', 'time', 'zoomads', 'zoomid'];
 
 const ZOOM_HINT = 'Phone or phone_number + emailid or email · any column order · select one or more files';
-const REG_HINT = 'Contains Phone, Email columns · select one or more files';
+const REG_HINT = 'Registration report, or sessions export (only its Active rows are used) · select one or more files';
 
 document.getElementById('zoomInput').addEventListener('change', function(e) {
   const files = Array.from(e.target.files);
@@ -747,6 +747,12 @@ function renderFileCard(o) {
       cols.textContent = describeCols(t);
       chip.appendChild(cols);
     }
+    if (o.showStatus && t.statusCol !== -1) {
+      const note = document.createElement('span');
+      note.className = 'file-chip-cols';
+      note.textContent = statusNote(t);
+      chip.appendChild(note);
+    }
     list.appendChild(chip);
   }
   document.getElementById(o.card).classList.toggle('has-file', n > 0);
@@ -764,8 +770,15 @@ function renderZoomFiles() {
 function renderRegFiles() {
   renderFileCard({
     tables: regTables, list: 'regFileList', card: 'card2', pill: 'pill2', hint: 'regHint', hintText: REG_HINT,
-    showCols: false, remove: function(id) { removeFile(regTables, id, renderRegFiles); }
+    showCols: false, showStatus: true, remove: function(id) { removeFile(regTables, id, renderRegFiles); }
   });
+}
+
+// What the Active-only rule did to a sessions export (see detectStatus)
+function statusNote(t) {
+  const other = t.rowCount - t.activeCount - t.leftCount;
+  return `Status column: ${t.activeCount.toLocaleString()} Active used · ${t.leftCount.toLocaleString()} Left ignored` +
+    (other ? ` · ${other.toLocaleString()} other ignored` : '');
 }
 
 function checkReady() {
@@ -820,6 +833,8 @@ async function processFiles() {
 
     for (const row of table.rows) {
       if (!row || row.length < 2) continue;
+      // sessions export: only people whose Status is Active count as joined
+      if (table.statusCol !== -1 && statusWord(row[table.statusCol]) !== 'active') continue;
       regRowCount++;
 
       for (const phone of phoneKeys(row, table.cols)) regPhoneSet.add(phone);
@@ -916,8 +931,10 @@ function renderMatchInfo(zoomRowCount, regRowCount, phoneCount, emailCount) {
   const n = regTables.length;
   line('Checked against:', `${n} registration file${n === 1 ? '' : 's'} · ${regRowCount.toLocaleString()} rows · ` +
     `${phoneCount.toLocaleString()} phone numbers · ${emailCount.toLocaleString()} emails`);
-  if (n > 1) {
-    for (const t of regTables) line('', `${t.name} — ${t.rowCount.toLocaleString()} rows`, 'sub');
+  if (n > 1 || regTables.some(t => t.statusCol !== -1)) {
+    for (const t of regTables) {
+      line('', `${t.name} — ${t.rowCount.toLocaleString()} rows` + (t.statusCol !== -1 ? ` · ${statusNote(t)}` : ''), 'sub');
+    }
   }
 }
 
@@ -1226,7 +1243,30 @@ function parseTable(text) {
     return { error: `has no ${missing}. Columns found: ${headers.filter(Boolean).join(', ')}` };
   }
   const rows = all.slice(h + 1);
-  return { headers: headers, cols: cols, rows: rows, rowCount: rows.filter(r => r && r.length >= 2).length };
+  const table = { headers: headers, cols: cols, rows: rows, rowCount: rows.filter(r => r && r.length >= 2).length };
+  return Object.assign(table, detectStatus(headers, rows));
+}
+
+// ── Sessions export: Name, Email, Phone, Join Time, Leave Time, Duration (min), Status ──
+// Its Status column says who is in the session now (Active) and who has gone (Left).
+// As a registration file, only the Active rows are matched against the Zoom data.
+// A file is treated this way when it has a column called exactly "Status" holding
+// Active / Left values — so a registration report's "Approval Status" column, or a
+// Status column with other wording, changes nothing.
+function statusWord(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
+
+function detectStatus(headers, rows) {
+  const none = { statusCol: -1, activeCount: 0, leftCount: 0 };
+  const col = headers.map(normHeader).indexOf('status');
+  if (col === -1) return none;
+  let active = 0, left = 0;
+  for (const row of rows) {
+    if (!row || row.length < 2) continue;
+    const s = statusWord(row[col]);
+    if (s === 'active') active++;
+    else if (s === 'left') left++;
+  }
+  return (active + left) ? { statusCol: col, activeCount: active, leftCount: left } : none;
 }
 
 // ── Match keys ──────────────────────────────────────────
